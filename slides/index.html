@@ -46,7 +46,7 @@
 <!-- 1 · Title -->
 <section>
   <h1>Truth or <span class="red">Lie?</span></h1>
-  <p class="small dim">Building an AI Lie Detector in 25 Minutes &nbsp;·&nbsp; Nir Kaufman</p>
+  <p class="small dim">Building an AI Lie Detector in 20 Minutes &nbsp;·&nbsp; Nir Kaufman</p>
 </section>
 
 <!-- 2 · The machine -->
@@ -55,7 +55,7 @@
     <span>EYES</span>  <span class="cyan">MediaPipe Face Landmarker</span><span class="dim">blinks · gaze · expressions</span>
     <span>EARS</span>  <span class="cyan">Web Audio</span>                <span class="dim">pitch · hesitation</span>
     <span>WORDS</span> <span class="cyan">SpeechRecognition</span>        <span class="dim">transcript</span>
-    <span>BRAIN</span> <span class="red">???</span>                      <span class="dim">verdict → speechSynthesis</span>
+    <span>JUDGE</span> <span class="red">???</span>                      <span class="dim">verdict → speechSynthesis</span>
   </div>
 </section>
 
@@ -107,42 +107,60 @@ const { faceLandmarks } = landmarker.<span class="red">detectForVideo</span>(vid
     <span class="cyan">speechSynthesis.speak(…)</span><span>text → voice</span>
   </div>
   <p class="statement" style="font-size: 9cqh">Ears and a mouth, <span class="red">built in</span>.</p>
-  <p class="small dim">Chrome sends speech-to-text to the cloud. Everything else runs on this laptop.</p>
+  <p class="small dim">Speech-to-text runs in Chrome’s cloud. The face mesh and the pitch maths run on this laptop.</p>
 </section>
 
-<!-- 9 · The experiment -->
-<section style="gap: 4cqh">
-  <p class="statement" style="font-size: 10cqh">1 volunteer · 3 questions</p>
-  <p style="font-size: 6cqh">Truth or lie: their choice, on a face-down card.</p>
-  <p style="font-size: 6cqh">You vote → the machine votes → <span class="red">the card decides.</span></p>
+<!-- 9 · AI as a Judge -->
+<section style="gap: 6cqh">
+  <p class="statement" style="font-size: 11cqh">AI as a <span class="red">Judge</span></p>
+  <div class="grid mono" style="grid-template-columns: auto auto auto; column-gap: 6cqh; row-gap: 3.5cqh; font-size: 4.6cqh">
+    <span>EVIDENCE</span><span class="cyan">a case file</span>    <span class="dim">question · answer · readings</span>
+    <span>LAW</span>     <span class="cyan">a prompt</span>       <span class="dim">plain English</span>
+    <span>JUDGE</span>   <span class="cyan">claude-opus-5-5</span><span class="dim">one API call</span>
+    <span>VERDICT</span> <span class="cyan">JSON</span>           <span class="dim">deception · tells · roast</span>
+  </div>
 </section>
 
-<!-- 10 · The brain -->
+<!-- 10 · The call -->
 <section>
-<pre class="cyan" style="font-size: 5cqh">if (blinkJump  &gt; 15)   flag(0.2,  'blinking');
-if (pitchShift &gt; 25)   flag(0.2,  'voice pitch');
-if (gazeDrift  &gt; 12)   flag(0.2,  'eyes drifting');
-if (hesitation &gt; 2.5)  flag(0.2,  'hesitation');
-if (words &lt;= 2)        flag(0.05, 'suspiciously short');
-if (words &gt; 20)        flag(0.1,  'over-explaining');
-
-score += <span class="red">Math.random()</span> * 0.1 - 0.05;</pre>
+<pre class="cyan" style="font-size: 4.2cqh">const reply = await client.messages.create({
+  model: 'claude-opus-5-5',
+  system: <span style="color:#fff">LAW</span>,
+  messages: [{ role: 'user', content: JSON.stringify(<span class="red">caseFile</span>) }],
+  output_config: {
+    format: { type: 'json_schema', schema: VERDICT },
+  },
+});
+<span class="dim">// → { deception: 78, tells: [ … ], roast: '…' }</span></pre>
 </section>
 
-<!-- 11 · 54% -->
+<!-- 11 · The experiment -->
+<section style="gap: 4cqh">
+  <p class="statement" style="font-size: 10cqh">1 volunteer · 2 questions</p>
+  <p style="font-size: 6cqh">Truth or lie: their choice, on a face-down card.</p>
+  <p style="font-size: 6cqh">You vote → the judge rules → <span class="red">the card decides.</span></p>
+</section>
+
+<!-- 12 · The judge was real -->
+<section style="gap: 2cqh">
+  <p class="statement" style="font-size: 13cqh">The judge was real.</p>
+  <p class="statement" style="font-size: 13cqh">The <span class="red">evidence</span> wasn’t.</p>
+</section>
+
+<!-- 13 · 54% -->
 <section style="gap: 3cqh">
   <p class="number red">54%</p>
   <p style="font-size: 5.6cqh">Humans catching liars, across 206 studies</p>
   <p class="small dim">A coin flip: 50% &nbsp;·&nbsp; Bond &amp; DePaulo, 2006</p>
 </section>
 
-<!-- 12 · No Pinocchio's nose -->
+<!-- 14 · No Pinocchio's nose -->
 <section>
   <p class="statement" style="font-size: 11cqh">There is no Pinocchio’s nose.</p>
   <p style="font-size: 5.6cqh">Every signal you saw tonight measures <span class="red">stress</span>. Not lies.</p>
 </section>
 
-<!-- 13 · The real world -->
+<!-- 15 · The real world -->
 <section>
   <div class="grid mono" style="grid-template-columns: auto auto; column-gap: 5cqh; row-gap: 5cqh; font-size: 4.5cqh">
     <span class="dim">1921</span><span>The polygraph is invented</span>
@@ -152,13 +170,13 @@ score += <span class="red">Math.random()</span> * 0.1 - 0.05;</pre>
   </div>
 </section>
 
-<!-- 14 · The take-away -->
+<!-- 16 · The take-away -->
 <section style="gap: 2cqh">
   <p class="statement" style="font-size: 14cqh">AI can see you.</p>
   <p class="statement" style="font-size: 14cqh">It can’t see <span class="red">through</span> you.</p>
   <div class="small dim mono footer">
     <img src="qr.png" alt="" style="height: 12cqh" onerror="this.remove()">
-    <span>REPO-URL &nbsp;·&nbsp; Nir Kaufman</span>
+    <span>github.com/nirkaufman/ai-polygraph &nbsp;·&nbsp; Nir Kaufman</span>
   </div>
 </section>
 
