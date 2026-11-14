@@ -217,8 +217,9 @@ async function rule(caseFile) {
   }
 }
 
-function showJudge({ by, online, seconds }) {
-  $('judge').textContent = online ? `${by} · ${seconds.toFixed(1)} s` : 'OFFLINE · LOCAL RULES';
+// The badge says only ONLINE: the judge's name stays off the screen until the case file is opened (E).
+function showJudge({ online, seconds }) {
+  $('judge').textContent = online ? `ONLINE · ${seconds.toFixed(1)} s` : 'OFFLINE · LOCAL RULES';
   $('judge').parentElement.classList.toggle('offline', !online);
 }
 
@@ -229,10 +230,10 @@ async function checkJudge() {
 
 // Import verdict.js: at start-up, and again on R (live edit 2).
 async function loadJudge() {
-  const brain = await import(`./verdict.js?v=${Date.now()}`);
-  if (typeof brain.judge !== 'function') throw new Error('verdict.js exports no judge()');
-  judge = brain.judge;
-  judgeName = (brain.MODEL ?? 'THE JUDGE').toUpperCase();
+  const loaded = await import(`./verdict.js?v=${Date.now()}`);
+  if (typeof loaded.judge !== 'function') throw new Error('verdict.js exports no judge()');
+  judge = loaded.judge;
+  judgeName = (loaded.MODEL ?? 'THE JUDGE').toUpperCase();
 }
 
 // R: swap in the edited judge without touching camera, mic or baseline.
