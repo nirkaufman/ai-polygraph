@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Truth or Lie?</title>
+<style>
+  :root {
+    --cyan: #00ffcc;
+    --red: #ff3366;
+    --dim: #8a8a98;
+    --sans: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  html:fullscreen { cursor: none; }
+
+  /* Every slide is a 16:9 stage, letterboxed, sized in container units (cqh = 1% of its height). */
+  section {
+    position: absolute; inset: 0; margin: auto;
+    width: min(100vw, 177.78vh); height: min(100vh, 56.25vw);
+    container-type: size;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    gap: 5cqh;
+    color: #fff; font: 600 4.4cqh/1.35 var(--sans); letter-spacing: -0.01em;
+    text-align: center;
+  }
+  section[hidden] { display: none; }
+  p { margin: 0; }
+
+  .mono { font-family: var(--mono); font-weight: 500; letter-spacing: 0; }
+  .cyan { color: var(--cyan); text-shadow: 0 0 0.5em rgb(0 255 204 / 0.35); }
+  .red { color: var(--red); text-shadow: 0 0 0.5em rgb(255 51 102 / 0.55); }
+  .dim { color: var(--dim); }
+  .grid { display: grid; align-items: baseline; text-align: left; }
+  pre { margin: 0; text-align: left; font: 500 4.4cqh/1.55 var(--mono); }
+
+  h1 { margin: 0; font-size: 28cqh; font-weight: 800; letter-spacing: -0.045em; line-height: 1; }
+  .number { font-size: 46cqh; font-weight: 800; letter-spacing: -0.05em; line-height: 0.9; }
+  .statement { font-size: 9cqh; font-weight: 800; letter-spacing: -0.035em; line-height: 1.15; }
+  .small { font-size: 3.6cqh; font-weight: 500; }
+  .footer { position: absolute; bottom: 5cqh; display: flex; align-items: center; gap: 3cqh; }
+</style>
+</head>
+<body>
+
+<!-- 1 · Title -->
+<section>
+  <h1>Truth or <span class="red">Lie?</span></h1>
+  <p class="small dim">Building an AI Lie Detector in 25 Minutes &nbsp;·&nbsp; Nir Kaufman</p>
+</section>
+
+<!-- 2 · The machine -->
+<section>
+  <div class="grid mono" style="grid-template-columns: auto auto auto; column-gap: 6cqh; row-gap: 5cqh; font-size: 4.6cqh">
+    <span>EYES</span>  <span class="cyan">MediaPipe Face Landmarker</span><span class="dim">blinks · gaze · expressions</span>
+    <span>EARS</span>  <span class="cyan">Web Audio</span>                <span class="dim">pitch · hesitation</span>
+    <span>WORDS</span> <span class="cyan">SpeechRecognition</span>        <span class="dim">transcript</span>
+    <span>BRAIN</span> <span class="red">???</span>                      <span class="dim">verdict → speechSynthesis</span>
+  </div>
+</section>
+
+<!-- 3 · 478 -->
+<section style="gap: 3cqh">
+  <p class="number red">478</p>
+  <p class="small" style="font-size: 4.8cqh">points on your face · 20 times a second · in a browser tab</p>
+</section>
+
+<!-- 4 · Face Landmarker -->
+<section>
+<pre class="cyan">const landmarker = await FaceLandmarker.<span style="color:#fff">createFromOptions</span>(wasm, {
+  baseOptions: { modelAssetPath: 'face_landmarker.task' },
+  runningMode: 'VIDEO',
+});
+
+const { faceLandmarks } = landmarker.<span class="red">detectForVideo</span>(video, now);
+<span class="dim">// → 478 points × { x, y, z }</span></pre>
+</section>
+
+<!-- 5 · A blink is a ratio -->
+<section style="gap: 3cqh">
+  <img src="eye.svg" alt="" style="height: 56cqh">
+  <div class="grid mono" style="grid-template-columns: auto auto; column-gap: 3cqh; row-gap: 1cqh; font-size: 5.4cqh">
+    <span class="red">blink</span><span>= height ÷ width &lt; 0.2</span>
+    <span>gaze</span><span>= iris offset ÷ half the width</span>
+  </div>
+  <p class="small dim">No ML here. Just geometry, on top of ML.</p>
+</section>
+
+<!-- 6 · 52 -->
+<section style="gap: 3cqh">
+  <p class="number red">52</p>
+  <p class="mono cyan" style="font-size: 6cqh">outputFaceBlendshapes: true</p>
+  <p class="small dim mono">browInnerUp · eyeBlinkLeft · jawOpen · mouthSmileLeft · noseSneerRight …</p>
+</section>
+
+<!-- 7 · Pitch -->
+<section style="gap: 4cqh">
+  <img src="voice.svg" alt="" style="width: 150cqh">
+  <p class="mono" style="font-size: 6cqh">pitch = 1 ÷ 7 ms ≈ <span class="red">140 Hz</span></p>
+  <p class="small dim mono">Slide the wave over itself. The first match is one cycle.</p>
+</section>
+
+<!-- 8 · Web Speech -->
+<section>
+  <div class="grid mono" style="grid-template-columns: auto auto; column-gap: 6cqh; row-gap: 4cqh; font-size: 5.8cqh">
+    <span class="cyan">new SpeechRecognition()</span><span>voice → text</span>
+    <span class="cyan">speechSynthesis.speak(…)</span><span>text → voice</span>
+  </div>
+  <p class="statement" style="font-size: 9cqh">Ears and a mouth, <span class="red">built in</span>.</p>
+  <p class="small dim">Chrome sends speech-to-text to the cloud. Everything else runs on this laptop.</p>
+</section>
+
+<!-- 9 · The experiment -->
+<section style="gap: 4cqh">
+  <p class="statement" style="font-size: 10cqh">1 volunteer · 3 questions</p>
+  <p style="font-size: 6cqh">Truth or lie: their choice, on a face-down card.</p>
+  <p style="font-size: 6cqh">You vote → the machine votes → <span class="red">the card decides.</span></p>
+</section>
+
+<!-- 10 · The brain -->
+<section>
+<pre class="cyan" style="font-size: 5cqh">if (blinkJump  &gt; 15)   flag(0.2,  'blinking');
+if (pitchShift &gt; 25)   flag(0.2,  'voice pitch');
+if (gazeDrift  &gt; 12)   flag(0.2,  'eyes drifting');
+if (hesitation &gt; 2.5)  flag(0.2,  'hesitation');
+if (words &lt;= 2)        flag(0.05, 'suspiciously short');
+if (words &gt; 20)        flag(0.1,  'over-explaining');
+
+score += <span class="red">Math.random()</span> * 0.1 - 0.05;</pre>
+</section>
+
+<!-- 11 · 54% -->
+<section style="gap: 3cqh">
+  <p class="number red">54%</p>
+  <p style="font-size: 5.6cqh">Humans catching liars, across 206 studies</p>
+  <p class="small dim">A coin flip: 50% &nbsp;·&nbsp; Bond &amp; DePaulo, 2006</p>
+</section>
+
+<!-- 12 · No Pinocchio's nose -->
+<section>
+  <p class="statement" style="font-size: 11cqh">There is no Pinocchio’s nose.</p>
+  <p style="font-size: 5.6cqh">Every signal you saw tonight measures <span class="red">stress</span>. Not lies.</p>
+</section>
+
+<!-- 13 · The real world -->
+<section>
+  <div class="grid mono" style="grid-template-columns: auto auto; column-gap: 5cqh; row-gap: 5cqh; font-size: 4.5cqh">
+    <span class="dim">1921</span><span>The polygraph is invented</span>
+    <span class="dim">2003</span><span>US National Academy of Sciences: weak scientific basis</span>
+    <span class="dim">2018</span><span>iBorderCtrl: AI lie detection piloted at EU borders</span>
+    <span class="dim">2025</span><span>EU AI Act: emotion recognition <span class="red">banned</span> at work and school</span>
+  </div>
+</section>
+
+<!-- 14 · The take-away -->
+<section style="gap: 2cqh">
+  <p class="statement" style="font-size: 14cqh">AI can see you.</p>
+  <p class="statement" style="font-size: 14cqh">It can’t see <span class="red">through</span> you.</p>
+  <div class="small dim mono footer">
+    <img src="qr.png" alt="" style="height: 12cqh" onerror="this.remove()">
+    <span>REPO-URL &nbsp;·&nbsp; Nir Kaufman</span>
+  </div>
+</section>
+
+<script>
+  // → / Space / PageDown / click: next · ← / PageUp: back · Home / End · F: fullscreen
+  const slides = [...document.querySelectorAll('section')];
+  let current = 0;
+  const show = (n) => {
+    current = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((slide, i) => (slide.hidden = i !== current));
+    history.replaceState(null, '', `#${current + 1}`);
+  };
+  addEventListener('keydown', ({ key }) => {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(key)) show(current + 1);
+    if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(key)) show(current - 1);
+    if (key === 'Home') show(0);
+    if (key === 'End') show(slides.length - 1);
+    if (key === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  });
+  addEventListener('click', () => show(current + 1));
+  show((parseInt(location.hash.slice(1)) || 1) - 1);
+</script>
+</body>
+</html>

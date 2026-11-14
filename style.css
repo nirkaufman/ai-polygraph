@@ -1,0 +1,119 @@
+/* Stage UI: sized in vh so it reads the same on a laptop and a projector. */
+:root {
+  --cyan: #00ffcc;
+  --red: #ff3366;
+  --bg: rgba(2, 4, 8, 0.82);
+  font-size: clamp(13px, 2.1vh, 30px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: #020408;
+  color: var(--cyan);
+  font-family: ui-monospace, "SF Mono", Menlo, "Courier New", monospace;
+}
+
+#webcam, #mesh {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* mirror, so the subject sees themselves */
+}
+
+.panel, .badge, #caption {
+  background: var(--bg);
+  border: 1px solid var(--cyan);
+  border-radius: 4px;
+}
+h3 { font-size: 0.8rem; letter-spacing: 0.15em; opacity: 0.7; margin-bottom: 0.6rem; }
+
+/* Top bar */
+#hud {
+  position: fixed; top: 2vh; left: 2vh; right: 2vh;
+  display: flex; gap: 1.5vh; align-items: center;
+  z-index: 10;
+}
+.brand { font-weight: 800; letter-spacing: 0.2em; margin-right: auto; text-shadow: 0 0 0.6em rgb(0 255 204 / 0.5); }
+.badge { padding: 0.4rem 0.9rem; font-size: 0.85rem; }
+.badge b { margin-left: 0.4rem; }
+#scoreboard { border-color: var(--red); color: var(--red); }
+
+/* Side panels */
+.panel { position: fixed; top: 9vh; padding: 1rem; z-index: 10; }
+#biometrics { left: 2vh; width: 20rem; }
+#biometrics dl { display: grid; grid-template-columns: 1fr auto; row-gap: 0.5rem; font-size: 1.1rem; }
+#biometrics dd { font-weight: 700; text-align: right; }
+#ekg { width: 100%; margin-top: 0.8rem; border-top: 1px solid rgb(0 255 204 / 0.2); }
+
+#expressions { right: 2vh; }
+#expression-list {
+  list-style: none;
+  display: grid; grid-auto-flow: column; grid-template-rows: repeat(26, 1fr);
+  column-gap: 1.2rem; row-gap: 0.18vh;
+  font-size: 1.3vh;
+}
+#expression-list li { display: grid; grid-template-columns: 11.5em 5em; align-items: center; gap: 0.5em; }
+#expression-list i { display: block; height: 0.8em; background: var(--cyan); transform-origin: left; transition: transform 80ms linear; }
+.off { color: var(--red); font-size: 0.9rem; }
+
+/* Question / transcript, centered between the panels */
+#caption {
+  position: fixed; bottom: 9vh; left: 50%; transform: translateX(-50%);
+  width: min(52vw, 60rem); padding: 1rem 1.4rem;
+  text-align: center; z-index: 10;
+}
+#caption:has(#caption-text:empty) { display: none; }
+#caption-label { font-size: 0.75rem; letter-spacing: 0.2em; opacity: 0.6; margin-bottom: 0.4rem; }
+#caption-text { font-size: 1.5rem; line-height: 1.35; color: #fff; }
+
+/* Verdict stamp */
+#verdict {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1.5vh; z-index: 30;
+  background: radial-gradient(rgba(2, 4, 8, 0.75), rgba(2, 4, 8, 0.95));
+  text-align: center;
+}
+#verdict[hidden] { display: none; }
+body:has(#verdict:not([hidden])) #caption { visibility: hidden; }
+#verdict .label { letter-spacing: 0.3em; opacity: 0.7; }
+#verdict-score { font-size: 22vh; font-weight: 800; line-height: 1; }
+#verdict-word { font-size: 7vh; font-weight: 800; letter-spacing: 0.08em; opacity: 0; }
+#verdict.stamped #verdict-word { animation: stamp 260ms ease-out forwards; }
+#verdict.lie { color: var(--red); }
+#verdict.lie #verdict-score, #verdict.lie #verdict-word { text-shadow: 0 0 0.4em rgb(255 51 102 / 0.6); }
+#verdict.truth #verdict-score, #verdict.truth #verdict-word { text-shadow: 0 0 0.4em rgb(0 255 204 / 0.5); }
+#verdict-tells { list-style: none; font-size: 1.4rem; color: #fff; min-height: 5em; }
+#verdict-result { font-size: 4vh; font-weight: 800; color: #fff; min-height: 1.2em; }
+@keyframes stamp {
+  from { opacity: 0; transform: scale(2.2); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* Controls (keyboard is the main input on stage) */
+#controls {
+  position: fixed; bottom: 2vh; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 1vh; z-index: 20;
+}
+button {
+  background: var(--cyan); color: #020408;
+  border: none; border-radius: 4px;
+  padding: 0.5rem 1rem;
+  font: 700 0.8rem/1 inherit; font-family: inherit;
+  cursor: pointer;
+}
+button:disabled { background: #2a3838; color: #6a7a7a; cursor: default; }
+kbd { font: inherit; opacity: 0.6; margin-right: 0.3em; }
+
+/* Boot screen */
+#boot {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh;
+  background: #020408; text-align: center;
+}
+#boot[hidden] { display: none; }
+#boot h1 { font-size: 10vh; letter-spacing: 0.15em; text-shadow: 0 0 0.5em rgb(0 255 204 / 0.5); }
+#boot p { opacity: 0.7; }
+#btn-boot { font-size: 1.4rem; padding: 1rem 2.5rem; }
+#boot-error { color: var(--red); opacity: 1 !important; max-width: 40rem; }

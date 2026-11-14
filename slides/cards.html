@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Truth / Lie cards</title>
+<!-- Print on A4 (landscape is fine), one card per page, ideally on thick paper. The volunteer gets one pair. -->
+<style>
+  @page { size: A5 landscape; margin: 0; }
+  html, body { margin: 0; }
+  .card {
+    width: 210mm; height: 148mm;
+    display: flex; align-items: center; justify-content: center;
+    font: 900 64mm/1 -apple-system, "Helvetica Neue", Arial, sans-serif;
+    letter-spacing: -0.04em;
+    break-after: page;
+    box-sizing: border-box; border: 6mm solid currentColor;
+  }
+  .truth { color: #00a383; }
+  .lie { color: #e0204f; }
+</style>
+</head>
+<body>
+  <div class="card truth">TRUTH</div>
+  <div class="card lie">LIE</div>
+</body>
+</html>

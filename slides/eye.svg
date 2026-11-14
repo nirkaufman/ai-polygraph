@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" font-family="ui-monospace, SF Mono, Menlo, monospace">
+  <!-- Eye outline: outer corner (33) → inner corner (133) -->
+  <path d="M130,210 Q450,40 770,210 Q450,380 130,210 Z" fill="none" stroke="#ffffff" stroke-width="4"/>
+  <!-- Iris (468), looking slightly to the side -->
+  <circle cx="560" cy="208" r="78" fill="none" stroke="#00ffcc" stroke-width="4"/>
+  <circle cx="560" cy="208" r="30" fill="#00ffcc" fill-opacity="0.25"/>
+  <!-- Height: top lid (159) ↔ bottom lid (145) -->
+  <line x1="450" y1="125" x2="450" y2="295" stroke="#ff3366" stroke-width="6"/>
+  <text x="432" y="222" fill="#ff3366" font-size="34" text-anchor="end">height</text>
+  <!-- Width: outer corner (33) ↔ inner corner (133) -->
+  <path d="M130,372V392M130,382H770M770,372V392" fill="none" stroke="#00ffcc" stroke-width="4"/>
+  <text x="450" y="428" fill="#00ffcc" font-size="34" text-anchor="middle">width</text>
+  <!-- Gaze: eye centre → iris centre -->
+  <line x1="450" y1="210" x2="560" y2="210" stroke="#ffffff" stroke-width="3" stroke-dasharray="6 6"/>
+  <!-- Landmarks -->
+  <g fill="#ffffff">
+    <circle cx="130" cy="210" r="9"/><circle cx="770" cy="210" r="9"/>
+    <circle cx="450" cy="125" r="9"/><circle cx="450" cy="295" r="9"/>
+    <circle cx="450" cy="210" r="6"/><circle cx="560" cy="210" r="8" fill="#00ffcc"/>
+  </g>
+  <g fill="#8a8a98" font-size="24">
+    <text x="112" y="218" text-anchor="end">33</text>
+    <text x="788" y="218">133</text>
+    <text x="450" y="106" text-anchor="middle">159</text>
+    <text x="474" y="330">145</text>
+    <text x="560" y="272" text-anchor="middle">468</text>
+  </g>
+</svg>

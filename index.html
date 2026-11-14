@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Polygraph</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <video id="webcam" autoplay playsinline muted></video>
+  <canvas id="mesh"></canvas>
+
+  <header id="hud">
+    <div class="brand">AI POLYGRAPH</div>
+    <div class="badge">SYSTEM <b id="status">STANDBY</b></div>
+    <div class="badge">SUBJECT <b id="subject">—</b></div>
+    <div class="badge" id="scoreboard" hidden>MACHINE <b id="score">0 / 0</b></div>
+  </header>
+
+  <aside id="biometrics" class="panel">
+    <h3>BIOMETRICS</h3>
+    <dl>
+      <dt>Blink rate</dt>   <dd id="m-blinks">—</dd>
+      <dt>Gaze drift</dt>   <dd id="m-gaze">—</dd>
+      <dt>Voice pitch</dt>  <dd id="m-pitch">—</dd>
+      <dt>Hesitation</dt>   <dd id="m-hesitation">—</dd>
+    </dl>
+    <canvas id="ekg" width="300" height="70"></canvas>
+  </aside>
+
+  <aside id="expressions" class="panel">
+    <h3>FACIAL EXPRESSIONS</h3>
+    <p id="expressions-off" class="off">outputFaceBlendshapes: false</p>
+    <ol id="expression-list"></ol>
+  </aside>
+
+  <section id="caption">
+    <p id="caption-label"></p>
+    <p id="caption-text"></p>
+  </section>
+
+  <section id="verdict" hidden>
+    <p class="label">DECEPTION INDEX</p>
+    <p id="verdict-score">0%</p>
+    <p id="verdict-word"></p>
+    <ul id="verdict-tells"></ul>
+    <p id="verdict-result"></p>
+  </section>
+
+  <nav id="controls">
+    <button id="btn-calibrate" disabled><kbd>C</kbd> CALIBRATE</button>
+    <button id="btn-ask" disabled><kbd>Q</kbd> ASK</button>
+    <button id="btn-verdict" disabled><kbd>V</kbd> VERDICT</button>
+  </nav>
+
+  <div id="boot">
+    <h1>AI POLYGRAPH</h1>
+    <p>Camera · Microphone · Face mesh · Voice analysis · Verdict engine</p>
+    <button id="btn-boot" autofocus>ACTIVATE</button>
+    <p id="boot-error"></p>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
