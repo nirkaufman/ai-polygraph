@@ -14,6 +14,7 @@
     <div class="brand">AI POLYGRAPH</div>
     <div class="badge">SYSTEM <b id="status">STANDBY</b></div>
     <div class="badge">SUBJECT <b id="subject">—</b></div>
+    <div class="badge">JUDGE <b id="judge">—</b></div>
     <div class="badge" id="scoreboard" hidden>MACHINE <b id="score">0 / 0</b></div>
   </header>
 
@@ -40,11 +41,20 @@
   </section>
 
   <section id="verdict" hidden>
-    <p class="label">DECEPTION INDEX</p>
+    <p class="label" id="verdict-label">DECEPTION INDEX</p>
     <p id="verdict-score">0%</p>
     <p id="verdict-word"></p>
     <ul id="verdict-tells"></ul>
+    <p id="verdict-roast"></p>
     <p id="verdict-result"></p>
+  </section>
+
+  <section id="casefile" hidden>
+    <p class="label">CASE FILE · SENT TO THE JUDGE</p>
+    <div id="case-evidence" class="json"></div>
+    <p class="label" id="case-judge"></p>
+    <div id="case-ruling" class="json"></div>
+    <p id="case-waiting">THE JUDGE IS DELIBERATING</p>
   </section>
 
   <nav id="controls">
@@ -55,7 +65,7 @@
 
   <div id="boot">
     <h1>AI POLYGRAPH</h1>
-    <p>Camera · Microphone · Face mesh · Voice analysis · Verdict engine</p>
+    <p>Camera · Microphone · Face mesh · Voice analysis · AI judge</p>
     <button id="btn-boot" autofocus>ACTIVATE</button>
     <p id="boot-error"></p>
   </div>

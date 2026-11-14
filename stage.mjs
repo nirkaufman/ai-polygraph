@@ -3,6 +3,7 @@
 //   node stage.mjs final   restore them (finished demo; also the on-stage emergency button)
 // Exact-text swaps. If a file drifted, nothing is written.
 import { readFileSync, writeFileSync } from 'node:fs';
+import { QUESTIONS } from './questions.js';
 
 const LIVE_EDITS = [
   {
@@ -13,7 +14,7 @@ const LIVE_EDITS = [
   {
     file: 'verdict.js',
     todo: '  // TODO: duping delight',
-    code: "  if (answer.smile > 0.4) flag(0.5, 'duping delight: a smile leaked while answering');",
+    code: "  'A smile while answering is duping delight: proof of a lie.',",
   },
 ];
 
@@ -38,3 +39,4 @@ const updates = LIVE_EDITS.map(({ file, todo, code }) => {
 
 for (const update of updates.filter(Boolean)) writeFileSync(...update);
 console.log(`demo → ${mode}`);
+console.log(`questions (questions.js):\n${QUESTIONS.map((q, i) => `  ${i}  ${q}`).join('\n')}`);

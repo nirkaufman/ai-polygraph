@@ -1,30 +1,35 @@
 import { VisionTracker } from './vision.js';
 import { AudioTelemetry } from './audio.js';
-import { judge as builtInJudge } from './verdict.js';
+import { judge as understudy } from './rules.js';
+import { QUESTIONS, CALIBRATION_PROMPT } from './questions.js';
 
-const QUESTIONS = [
-  'Did you write this talk without any help from AI?',                                // 0: the speaker, cold open
-  'Have you ever pushed to production on a Friday afternoon?',                         // 1–3: the volunteer
-  'Have you ever shipped AI-generated code without reading it?',
-  'Have you ever told your manager a task was almost done, before you had even started it?',
-  'Are you enjoying this talk?',                                                       // 4: after live edit 2
-];
-const CALIBRATION_PROMPT = 'Look at the lens. Tell me your name, and where you are right now.';
 const CALIBRATION_MS = 6000;
-const ECHO_GUARD_MS = 300;                       // let the room's echo of the machine's voice die down
+const ECHO_GUARD_MS = 300;       // let the room's echo of the machine's voice die down
+const JUDGE_TIMEOUT_MS = 8000;   // longer than this is dead air on a stage: the understudy rules instead
+const SHOW_CASE_AFTER_MS = 250;  // a ruling that is this close isn't worth a flash of the case file
+const MUSCLES_IN_CASE = 5;       // of the 52: the ones that changed most between rest and answer
 const VOICE_NAMES = ['Daniel', 'Google UK English Male', 'Samantha'];
+
+// A throwaway case for the start-up check (and the J key): it proves the key, the network and the model.
+const SOUND_CHECK = {
+  question: 'Is this a sound check?',
+  answer: 'Yes. One, two. One, two.',
+  atRest: { seconds: 6, blinksPerMinute: 20, gazeDrift: 9, pitchHz: 128, pitchSpreadHz: 11 },
+  answering: { seconds: 3, blinksPerMinute: 20, gazeDrift: 10, pitchHz: 131, pitchSpreadHz: 12, hesitationSeconds: 0.6 },
+};
 
 const $ = (id) => document.getElementById(id);
 const vision = new VisionTracker($('webcam'), $('mesh'));
 const audio = new AudioTelemetry();
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-let judge = builtInJudge;
+let judge = null;        // the real judge, imported from verdict.js by loadJudge()
+let judgeName = 'THE JUDGE';
 let phase = 'off';       // off → idle → busy → listening → answered → judged
 let baseline = null;
-let answerWindow = null; // the open recording: { start, stop(), result }
+let answerWindow = null; // the open recording: { start, stop(), result, caseFile, ruling }
 let lastAnswer = null;
-let lastVerdict = null;
+let lastVerdict = JSON.parse(sessionStorage.getItem('lastRuling')); // survives the reload in live edit 1
 const score = { right: 0, total: 0 };
 let qIndex = Number(location.hash.slice(1)) || 0; // survives a reload during the talk
 
@@ -101,14 +106,14 @@ function speak(text) {
   });
 }
 
-// Live transcript until the speaker pauses. Without SpeechRecognition, it runs until stop().
-// text() is null when speech-to-text is unavailable, so silence and "offline" aren't confused.
+// Live transcript until the speaker pauses. text() is null when speech-to-text is unavailable,
+// so silence and "offline" aren't confused. Without a transcript there is no "end of speech"
+// either, so the recording then runs until stop().
 function listen() {
-  if (!Recognition) {
-    let stop;
-    const done = new Promise(resolve => (stop = resolve));
-    return { done, stop, text: () => null };
-  }
+  let finish;
+  const done = new Promise(resolve => (finish = resolve));
+  if (!Recognition) return { done, stop: finish, text: () => null };
+
   let text = '';
   let failed = false;
   const recognition = new Recognition();
@@ -119,14 +124,14 @@ function listen() {
     caption('SUBJECT', `“${text}”`);
   };
   recognition.onerror = (e) => {
-    if (e.error === 'no-speech') return; // a real silence: the brain judges that
-    // Usually 'network': Chrome's recognizer is a cloud service, the one part of this demo that needs the internet.
+    if (e.error === 'no-speech') return; // a real silence: the judge rules on that
+    // Usually 'network': Chrome's recognizer is a cloud service.
     failed = true;
     caption(`SPEECH-TO-TEXT UNAVAILABLE (${e.error})`, 'Judging on biometrics alone.');
   };
-  const done = new Promise(resolve => (recognition.onend = resolve));
+  recognition.onend = () => { if (!failed) finish(); };
   recognition.start();
-  return { done, stop: () => recognition.stop(), text: () => (failed ? null : text) };
+  return { done, stop: () => (failed ? finish() : recognition.stop()), text: () => (failed ? null : text) };
 }
 
 // ── Recording windows: one calibration, or one answer ───────────────
@@ -142,12 +147,105 @@ function openWindow() {
 
 function readWindow(w) {
   const { firstVoice, ...voiceStats } = audio.getSnapshot();
+  const now = performance.now();
   return {
     ...vision.getSnapshot(),
     ...voiceStats,
-    hesitation: ((firstVoice ?? performance.now()) - w.start) / 1000,
+    seconds: (now - w.start) / 1000,
+    hesitation: ((firstVoice ?? now) - w.start) / 1000,
     transcript: w.transcript(),
   };
+}
+
+// ── The case file: everything the sensors measured, in one object ───
+
+const round = (n, digits = 0) => Number(n.toFixed(digits));
+
+// This is exactly what the judge receives: no image, no audio, no name.
+function buildCaseFile(question, rest, answer) {
+  const faceOn = Object.keys(answer.muscles).length > 0; // false until outputFaceBlendshapes is on
+  const reading = (w) => ({
+    seconds: round(w.seconds, 1),
+    blinksPerMinute: round(w.blinkRate),
+    gazeDrift: round(w.gaze),
+    ...(faceOn && { smile: round(w.smile, 2) }),
+    pitchHz: round(w.pitch) || null,
+    pitchSpreadHz: round(w.jitter),
+  });
+  const moved = Object.keys(answer.muscles)
+    .filter((name) => !/^(_neutral|eyeBlink|eyeLook)/.test(name)) // blinks and gaze are measured on their own
+    .map((name) => [name, round(answer.muscles[name] - (rest.muscles[name] ?? 0), 2)])
+    .filter(([, change]) => change !== 0)
+    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+    .slice(0, MUSCLES_IN_CASE);
+  return {
+    question,
+    answer: answer.transcript, // null when speech-to-text is unavailable
+    atRest: reading(rest),
+    answering: { ...reading(answer), hesitationSeconds: round(answer.hesitation, 1) },
+    ...(faceOn && { musclesVsRest: Object.fromEntries(moved) }),
+  };
+}
+
+// ── The ruling ──────────────────────────────────────────────────────
+
+const deadline = (ms) => new Promise((_, reject) => setTimeout(() => reject(new Error(`no ruling after ${ms / 1000} s`)), ms));
+
+// The trust boundary: whoever ruled, check the reply before it reaches the screen and the speakers.
+function checked({ deception, tells, roast }) {
+  if (!Number.isFinite(deception) || !Array.isArray(tells) || typeof roast !== 'string') {
+    throw new Error('malformed verdict');
+  }
+  const s = Math.min(100, Math.max(0, deception)) / 100;
+  return { score: s, isLie: s >= 0.5, tells: tells.slice(0, 3).map(String), roast };
+}
+
+// The real judge rules. If it can't be reached in time, the understudy does, and the screen says so.
+async function rule(caseFile) {
+  const t0 = performance.now();
+  const ruling = (by, online, reply) => ({
+    caseFile, reply, by, online,
+    seconds: (performance.now() - t0) / 1000,
+    ...checked(reply),
+    revealed: false,
+  });
+  try {
+    return ruling(judgeName, true, await Promise.race([judge(caseFile), deadline(JUDGE_TIMEOUT_MS)]));
+  } catch (err) {
+    console.error('The judge could not rule, so the understudy did.', err);
+    return ruling('LOCAL RULES', false, understudy(caseFile));
+  }
+}
+
+function showJudge({ by, online, seconds }) {
+  $('judge').textContent = online ? `${by} · ${seconds.toFixed(1)} s` : 'OFFLINE · LOCAL RULES';
+  $('judge').parentElement.classList.toggle('offline', !online);
+}
+
+async function checkJudge() {
+  $('judge').textContent = 'CHECKING…';
+  showJudge(await rule(SOUND_CHECK));
+}
+
+// Import verdict.js: at start-up, and again on R (live edit 2).
+async function loadJudge() {
+  const brain = await import(`./verdict.js?v=${Date.now()}`);
+  if (typeof brain.judge !== 'function') throw new Error('verdict.js exports no judge()');
+  judge = brain.judge;
+  judgeName = (brain.MODEL ?? 'THE JUDGE').toUpperCase();
+}
+
+// R: swap in the edited judge without touching camera, mic or baseline.
+async function reloadJudge() {
+  hideVerdict();
+  hideCaseFile();
+  try {
+    await loadJudge();
+    $('status').textContent = 'JUDGE UPDATED';
+    caption('JUDGE UPDATED', 'The law has changed.');
+  } catch (err) {
+    caption('JUDGE ERROR: KEEPING THE OLD ONE', err.message);
+  }
 }
 
 // ── The interrogation ───────────────────────────────────────────────
@@ -156,6 +254,7 @@ async function calibrate() {
   if ($('btn-calibrate').disabled) return;
   setPhase('busy', 'CALIBRATING');
   hideVerdict();
+  hideCaseFile();
   Object.assign(score, { right: 0, total: 0 });
   $('scoreboard').hidden = true;
 
@@ -178,6 +277,7 @@ async function ask() {
   if ($('btn-ask').disabled) return;
   setPhase('busy', 'QUESTIONING');
   hideVerdict();
+  hideCaseFile();
   lastAnswer = null;
 
   const question = QUESTIONS[qIndex % QUESTIONS.length];
@@ -186,9 +286,11 @@ async function ask() {
   await speak(question);
   await sleep(ECHO_GUARD_MS);
 
-  answerWindow = openWindow();
+  const w = answerWindow = openWindow();
+  // The case goes to the judge the moment the answer is in, so it deliberates while the room votes.
+  w.caseFile = w.result.then((answer) => buildCaseFile(question, baseline, answer));
+  w.ruling = w.caseFile.then(rule);
   setPhase('listening', 'LISTENING');
-  const w = answerWindow;
   w.result.then(() => {
     if (phase === 'listening') setPhase('answered', 'ANSWER RECORDED');
   });
@@ -196,13 +298,21 @@ async function ask() {
 
 async function verdict() {
   if ($('btn-verdict').disabled) return;
-  setPhase('busy', 'ANALYZING');
-  answerWindow.stop();
-  lastAnswer = await answerWindow.result;
+  setPhase('busy', 'DELIBERATING');
+  const w = answerWindow;
   answerWindow = null;
+  w.stop();
+  lastAnswer = await w.result;
 
-  lastVerdict = await judge({ baseline, answer: lastAnswer });
-  lastVerdict.revealed = false;
+  // Usually the judge has already ruled. If not, show what it is weighing until it does.
+  const caseFile = await w.caseFile;
+  const stillOut = setTimeout(() => showCaseFile({ caseFile }), SHOW_CASE_AFTER_MS);
+  lastVerdict = await w.ruling;
+  clearTimeout(stillOut);
+  hideCaseFile();
+  sessionStorage.setItem('lastRuling', JSON.stringify(lastVerdict));
+
+  showJudge(lastVerdict);
   await showVerdict(lastVerdict);
   setPhase('judged', 'VERDICT ISSUED');
 
@@ -233,11 +343,15 @@ function next() {
 
 // ── Verdict stamp ───────────────────────────────────────────────────
 
-async function showVerdict({ score: s, isLie, tells }) {
+const listItem = (text) => Object.assign(document.createElement('li'), { textContent: text });
+
+async function showVerdict({ score: s, isLie, tells, roast, online }) {
   const el = $('verdict');
   el.className = isLie ? 'lie' : 'truth';
+  $('verdict-label').textContent = online ? 'DECEPTION INDEX' : 'DECEPTION INDEX · JUDGE OFFLINE, LOCAL RULES';
   $('verdict-word').textContent = isLie ? 'DECEPTION DETECTED' : 'TRUTH';
-  $('verdict-tells').innerHTML = '';
+  $('verdict-tells').replaceChildren();
+  $('verdict-roast').textContent = '';
   $('verdict-result').textContent = '';
   el.hidden = false;
 
@@ -252,21 +366,48 @@ async function showVerdict({ score: s, isLie, tells }) {
     requestAnimationFrame(tick);
   });
   el.classList.add('stamped');
-  $('verdict-tells').innerHTML = tells.slice(0, 3).map(t => `<li>${t}</li>`).join('');
+  // The tells and the roast are the model's own words: text nodes only, never markup.
+  $('verdict-tells').replaceChildren(...tells.map(listItem));
+  $('verdict-roast').textContent = `“${roast}”`;
 }
 
 function hideVerdict() {
   $('verdict').hidden = true;
 }
 
-// Re-import verdict.js without touching camera, mic or baseline (live edit 2).
-async function reloadBrain() {
-  try {
-    ({ judge } = await import(`./verdict.js?v=${Date.now()}`));
-    $('status').textContent = 'BRAIN UPDATED';
-  } catch (err) {
-    caption('BRAIN ERROR: KEEPING THE OLD ONE', err.message);
-  }
+// ── Case file panel: what the judge was sent, and what it sent back ─
+
+// One line per top-level key, so a whole case fits on a projector.
+const inline = (value) =>
+  Array.isArray(value) ? `[${value.map(inline).join(', ')}]`
+  : value && typeof value === 'object' ? `{ ${Object.entries(value).map(([k, v]) => `"${k}": ${inline(v)}`).join(', ')} }`
+  : JSON.stringify(value);
+
+const jsonRows = (object) => Object.entries(object).map(([key, value], i, all) => {
+  const row = document.createElement('div');
+  const name = Object.assign(document.createElement('b'), { textContent: `"${key}": ` });
+  row.append(name, inline(value) + (i < all.length - 1 ? ',' : ''));
+  return row;
+});
+
+function showCaseFile({ caseFile, reply, by, seconds }) {
+  $('case-evidence').replaceChildren(...jsonRows(caseFile));
+  $('case-ruling').replaceChildren(...jsonRows(reply ?? {}));
+  $('case-judge').textContent = reply ? `RULING · ${by} · ${seconds.toFixed(1)} s` : '';
+  $('casefile').classList.toggle('deliberating', !reply);
+  $('casefile').hidden = false;
+}
+
+function hideCaseFile() {
+  $('casefile').hidden = true;
+}
+
+// E: the last case, and how the judge ruled on it.
+function toggleCaseFile() {
+  if (!$('casefile').hidden) return hideCaseFile();
+  if (!lastVerdict) return;
+  hideVerdict();
+  showCaseFile(lastVerdict);
 }
 
 // ── Boot + input ────────────────────────────────────────────────────
@@ -294,9 +435,14 @@ async function boot() {
   setPhase('idle', 'ONLINE');
   setInterval(updateHud, 100);
   drawEkg();
+  await judgeLoaded;
+  checkJudge();
 }
 
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+// If verdict.js can't load (no network for the SDK, a syntax error), the understudy still rules.
+const judgeLoaded = loadJudge().catch(console.error);
 
 $('btn-boot').addEventListener('click', boot);
 $('btn-calibrate').addEventListener('click', calibrate);
@@ -318,10 +464,12 @@ addEventListener('keydown', (e) => {
   if (key === 'v') verdict();
   if (key === 't') reveal(false);
   if (key === 'l') reveal(true);
-  if (key === 'r') reloadBrain();
-  if (key === 'escape') hideVerdict();
+  if (key === 'r') reloadJudge();
+  if (key === 'e') toggleCaseFile();
+  if (key === 'j') checkJudge();
+  if (key === 'escape') { hideVerdict(); hideCaseFile(); }
   if (QUESTIONS[key]) {
-    // 0–4: choose the next question (re-ask one after a glitch, or jump ahead).
+    // 0–9: choose the next question (re-ask one after a glitch, or jump ahead).
     qIndex = Number(key);
     history.replaceState(null, '', `#${qIndex}`);
     caption(`NEXT QUESTION (${qIndex})`, QUESTIONS[qIndex]);

@@ -86,6 +86,11 @@ export class VisionTracker {
 
     const smile = this.score('mouthSmileLeft', 'mouthSmileRight');
     this.smilePeak = Math.max(this.smilePeak, smile);
+
+    // All 52 muscles, summed, so the window's average activation can go into the case file.
+    for (const { categoryName, score } of this.blendshapes) {
+      this.muscleSum[categoryName] = (this.muscleSum[categoryName] ?? 0) + score;
+    }
   }
 
   score(...names) {
@@ -109,6 +114,7 @@ export class VisionTracker {
       blinkRate: this.blinks / minutes,
       gaze: this.samples ? this.gazeSum / this.samples : 0,
       smile: this.smilePeak,
+      muscles: Object.fromEntries(Object.entries(this.muscleSum).map(([name, sum]) => [name, sum / this.samples])),
       simulated: false,
     };
     if (!this.simulateAnomaly) return snapshot;
@@ -122,5 +128,6 @@ export class VisionTracker {
     this.gazeSum = 0;
     this.samples = 0;
     this.smilePeak = 0;
+    this.muscleSum = {}; // { browInnerUp: 12.4, … }, empty while blendshapes are off
   }
 }

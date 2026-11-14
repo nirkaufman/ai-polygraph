@@ -37,7 +37,7 @@ h3 { font-size: 0.8rem; letter-spacing: 0.15em; opacity: 0.7; margin-bottom: 0.6
 .brand { font-weight: 800; letter-spacing: 0.2em; margin-right: auto; text-shadow: 0 0 0.6em rgb(0 255 204 / 0.5); }
 .badge { padding: 0.4rem 0.9rem; font-size: 0.85rem; }
 .badge b { margin-left: 0.4rem; }
-#scoreboard { border-color: var(--red); color: var(--red); }
+#scoreboard, .badge.offline { border-color: var(--red); color: var(--red); }
 
 /* Side panels */
 .panel { position: fixed; top: 9vh; padding: 1rem; z-index: 10; }
@@ -76,7 +76,7 @@ h3 { font-size: 0.8rem; letter-spacing: 0.15em; opacity: 0.7; margin-bottom: 0.6
   text-align: center;
 }
 #verdict[hidden] { display: none; }
-body:has(#verdict:not([hidden])) #caption { visibility: hidden; }
+body:has(#verdict:not([hidden]), #casefile:not([hidden])) #caption { visibility: hidden; }
 #verdict .label { letter-spacing: 0.3em; opacity: 0.7; }
 #verdict-score { font-size: 22vh; font-weight: 800; line-height: 1; }
 #verdict-word { font-size: 7vh; font-weight: 800; letter-spacing: 0.08em; opacity: 0; }
@@ -85,11 +85,32 @@ body:has(#verdict:not([hidden])) #caption { visibility: hidden; }
 #verdict.lie #verdict-score, #verdict.lie #verdict-word { text-shadow: 0 0 0.4em rgb(255 51 102 / 0.6); }
 #verdict.truth #verdict-score, #verdict.truth #verdict-word { text-shadow: 0 0 0.4em rgb(0 255 204 / 0.5); }
 #verdict-tells { list-style: none; font-size: 1.4rem; color: #fff; min-height: 5em; }
+#verdict-roast { max-width: min(78vw, 64rem); font-size: 1.5rem; line-height: 1.35; font-style: italic; color: #fff; min-height: 2.7em; }
 #verdict-result { font-size: 4vh; font-weight: 800; color: #fff; min-height: 1.2em; }
 @keyframes stamp {
   from { opacity: 0; transform: scale(2.2); }
   to   { opacity: 1; transform: scale(1); }
 }
+
+/* Case file: what the judge was sent and what it sent back (E, or while it deliberates) */
+#casefile {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1.4vh; z-index: 25;
+  background: radial-gradient(rgba(2, 4, 8, 0.84), rgba(2, 4, 8, 0.97));
+}
+#casefile[hidden] { display: none; }
+#casefile .label, .json { width: min(74vw, 82rem); }
+#casefile .label { letter-spacing: 0.3em; opacity: 0.7; margin-top: 1vh; }
+#casefile .label:empty, .json:empty { display: none; }
+.json { font-size: 1.25rem; line-height: 1.5; color: #fff; }
+.json::before { content: '{'; display: block; }
+.json::after { content: '}'; display: block; }
+.json div { padding-left: 4ch; text-indent: -2ch; } /* a wrapped line hangs under its own value */
+.json b { color: var(--cyan); font-weight: 500; }
+#case-waiting { display: none; margin-top: 2vh; font-size: 2rem; font-weight: 800; letter-spacing: 0.2em; animation: pulse 1.2s ease-in-out infinite; }
+#casefile.deliberating #case-waiting { display: block; }
+@keyframes pulse { 50% { opacity: 0.25; } }
 
 /* Controls (keyboard is the main input on stage) */
 #controls {
